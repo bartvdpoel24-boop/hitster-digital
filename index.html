@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HITSTER Digital – De Muziek Timeline Game</title>
+<style>
+  :root {
+    --bg: #0a0a12;
+    --card: #161625;
+    --neon: #ff2d95;
+    --cyan: #00f0ff;
+    --text: #f0f0f5;
+    --muted: #8888aa;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    background-image: radial-gradient(ellipse at 20% 10%, rgba(255,45,149,0.15) 0%, transparent 50%),
+                      radial-gradient(ellipse at 80% 90%, rgba(0,240,255,0.1) 0%, transparent 50%);
+  }
+  .container { max-width: 1100px; margin: 0 auto; padding: 20px; }
+  header {
+    text-align: center;
+    padding: 30px 0 10px;
+  }
+  h1 {
+    font-size: 3.2rem;
+    font-weight: 900;
+    letter-spacing: 4px;
+    background: linear-gradient(90deg, var(--neon), var(--cyan));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: 0 0 30px rgba(255,45,149,0.5);
+  }
+  .subtitle { color: var(--muted); margin-top: 5px; font-size: 1.1rem; }
+  .screen { display: none; }
+  .screen.active { display: block; }
+  .setup-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 20px; }
+  @media (max-width: 700px) { .setup-grid { grid-template-columns: 1fr; } }
+  .panel {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 20px;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  .panel h3 { color: var(--cyan); margin-bottom: 12px; font-size: 1.1rem; }
+  .check-group { display: flex; flex-wrap: wrap; gap: 8px; }
+  label.chk {
+    background: #222235;
+    padding: 8px 14px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    border: 1px solid transparent;
+    transition: 0.2s;
+  }
+  label.chk:has(input:checked) {
+    background: linear-gradient(135deg, var(--neon), #c026d3);
+    border-color: var(--neon);
+  }
+  label.chk input { display: none; }
+  .btn {
+    background: linear-gradient(135deg, var(--neon), #d946ef);
+    color: white;
+    border: none;
+    padding: 14px 28px;
+    border-radius: 30px;
+    font-size: 1.1rem;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 16px;
+    box-shadow: 0 0 20px rgba(255,45,149,0.4);
+    transition: transform 0.15s;
+  }
+  .btn:hover { transform: scale(1.04); }
+  .btn.secondary { background: #333348; box-shadow: none; }
+  .game-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px; }
+  .players { display: flex; gap: 12px; flex-wrap: wrap; }
+  .player-card {
+    background: #1e1e32;
+    padding: 10px 16px;
+    border-radius: 12px;
+    min-width: 120px;
+    text-align: center;
+    border: 2px solid transparent;
+  }
+  .player-card.active { border-color: var(--cyan); box-shadow: 0 0 15px rgba(0,240,255,0.4); }
+  .player-card .score { font-size: 1.6rem; font-weight: 800; color: var(--neon); }
+  .song-box {
+    background: var(--card);
+    border-radius: 20px;
+    padding: 30px;
+    text-align: center;
+    margin: 20px 0;
+    border: 1px solid rgba(255,45,149,0.3);
+  }
+  .song-box h2 { font-size: 1.8rem; margin-bottom: 8px; }
+  .spotify-btn {
+    display: inline-block;
+    background: #1db954;
+    color: white;
+    padding: 12px 24px;
+    border-radius: 30px;
+    text-decoration: none;
+    font-weight: 700;
+    margin: 16px 0;
+  }
+  .timeline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+    margin: 20px 0;
+    min-height: 80px;
+    align-items: center;
+  }
+  .tl-card {
+    background: linear-gradient(135deg, #2a2a45, #1a1a30);
+    padding: 12px 16px;
+    border-radius: 12px;
+    min-width: 90px;
+    text-align: center;
+    border: 1px solid rgba(0,240,255,0.3);
+  }
+  .tl-card .year { font-size: 1.4rem; font-weight: 800; color: var(--cyan); }
+  .tl-card .title { font-size: 0.75rem; color: var(--muted); margin-top: 4px; }
+  .place-btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 16px; }
+  .place-btn {
+    background: #252540;
+    color: white;
+    border: 1px solid #444;
+    padding: 10px 16px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 0.9rem;
+  }
+  .place-btn:hover { background: var(--neon); border-color: var(--neon); }
+  .result {
+    margin-top: 16px;
+    font-size: 1.2rem;
+    font-weight: 700;
+  }
+  .correct { color: #22c55e; }
+  .wrong { color: #ef4444; }
+  .hidden { display: none !important; }
+  input[type="text"], input[type="number"] {
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid #333;
+    background: #111122;
+    color: white;
+    margin-bottom: 10px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>HITSTER</h1>
+    <div class="subtitle">De digitale muziek-timeline game · Kies je decennia & categorieën · Speel met Spotify</div>
+  </header>
+
+  <!-- SETUP -->
+  <div id="setup" class="screen active">
+    <div class="setup-grid">
+      <div class="panel">
+        <h3>👥 Spelers</h3>
+        <input type="text" id="playerNames" placeholder="Namen, gescheiden door komma (bv. Jan, Lisa, Tom)" value="Speler 1, Speler 2">
+        <label>Doel aantal kaarten: <input type="number" id="target" value="10" min="5" max="15" style="width:80px;display:inline-block"></label>
+      </div>
+      <div class="panel">
+        <h3>📅 Decennia</h3>
+        <div class="check-group" id="decades">
+          <label class="chk"><input type="checkbox" value="1950" checked> '50s</label>
+          <label class="chk"><input type="checkbox" value="1960" checked> '60s</label>
+          <label class="chk"><input type="checkbox" value="1970" checked> '70s</label>
+          <label class="chk"><input type="checkbox" value="1980" checked> '80s</label>
+          <label class="chk"><input type="checkbox" value="1990" checked> '90s</label>
+          <label class="chk"><input type="checkbox" value="2000" checked> '00s</label>
+          <label class="chk"><input type="checkbox" value="2010" checked> '10s</label>
+          <label class="chk"><input type="checkbox" value="2020" checked> '20s</label>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>🎵 Categorieën</h3>
+        <div class="check-group" id="cats">
+          <label class="chk"><input type="checkbox" value="pop" checked> Pop</label>
+          <label class="chk"><input type="checkbox" value="rock" checked> Rock</label>
+          <label class="chk"><input type="checkbox" value="hiphop" checked> Hip-Hop / R&B</label>
+          <label class="chk"><input type="checkbox" value="dance" checked> Dance / Electronic</label>
+          <label class="chk"><input type="checkbox" value="nl" checked> Nederlands / NL</label>
+          <label class="chk"><input type="checkbox" value="classic" checked> Classics / Oldies</label>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>⚙️ Opties</h3>
+        <p style="color:var(--muted);font-size:0.9rem;margin-bottom:10px;">Open de Spotify-link op je telefoon of computer en speel de song. Plaats daarna de kaart op de juiste plek in je timeline.</p>
+        <button class="btn" onclick="startGame()">🎮 Start Hitster!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME -->
+  <div id="game" class="screen">
+    <div class="game-header">
+      <div class="players" id="playerList"></div>
+      <button class="btn secondary" onclick="showSetup()">⚙️ Instellingen</button>
+    </div>
+    <div class="song-box">
+      <div style="color:var(--muted);font-size:0.9rem;margin-bottom:8px;">Luister en plaats op de timeline</div>
+      <h2 id="songTitle">...</h2>
+      <div id="songArtist" style="color:var(--cyan);font-size:1.2rem;margin-bottom:12px;">...</div>
+      <a id="spotifyLink" class="spotify-btn" target="_blank" href="#">▶️ Speel op Spotify</a>
+      <div id="result" class="result hidden"></div>
+    </div>
+    <div>
+      <h3 style="text-align:center;color:var(--muted);margin-bottom:8px;">Jouw Timeline</h3>
+      <div class="timeline" id="timeline"></div>
+      <div class="place-btns" id="placeBtns"></div>
+    </div>
+    <div style="text-align:center;margin-top:20px;">
+      <button class="btn secondary" id="nextBtn" onclick="nextSong()" style="display:none;">Volgende nummer →</button>
+    </div>
+  </div>
+
+  <!-- WIN -->
+  <div id="win" class="screen">
+    <div class="panel" style="text-align:center;padding:40px;">
+      <h2 style="font-size:2.5rem;color:var(--neon);margin-bottom:10px;">🎉 HITSTER!</h2>
+      <p id="winnerText" style="font-size:1.3rem;margin-bottom:20px;"></p>
+      <button class="btn" onclick="showSetup()">Nog een keer spelen</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SONGS = [
+  // 1950s
+  {t:"Rock Around the Clock", a:"Bill Haley & His Comets", y:1955, c:["classic","rock"]},
+  {t:"Jailhouse Rock", a:"Elvis Presley", y:1957, c:["classic","rock"]},
+  // 1960s
+  {t:"Hey Jude", a:"The Beatles", y:1968, c:["pop","rock","classic"]},
+  {t:"I Want to Hold Your Hand", a:"The Beatles", y:1963, c:["pop","classic"]},
+  {t:"Satisfaction", a:"The Rolling Stones", y:1965, c:["rock"]},
+  {t:"My Girl", a:"The Temptations", y:1964, c:["pop","classic"]},
+  {t:"Respect", a:"Aretha Franklin", y:1967, c:["pop","classic"]},
+  // 1970s
+  {t:"Bohemian Rhapsody", a:"Queen", y:1975, c:["rock","pop"]},
+  {t:"Stayin' Alive", a:"Bee Gees", y:1977, c:["pop","dance"]},
+  {t:"Hotel California", a:"Eagles", y:1976, c:["rock"]},
+  {t:"Dancing Queen", a:"ABBA", y:1976, c:["pop","dance"]},
+  {t:"Superstition", a:"Stevie Wonder", y:1972, c:["pop","classic"]},
+  {t:"Imagine", a:"John Lennon", y:1971, c:["pop","classic"]},
+  // 1980s
+  {t:"Billie Jean", a:"Michael Jackson", y:1982, c:["pop"]},
+  {t:"Take On Me", a:"a-ha", y:1984, c:["pop"]},
+  {t:"Sweet Child O' Mine", a:"Guns N' Roses", y:1987, c:["rock"]},
+  {t:"Like a Prayer", a:"Madonna", y:1989, c:["pop"]},
+  {t:"Every Breath You Take", a:"The Police", y:1983, c:["rock","pop"]},
+  {t:"Livin' on a Prayer", a:"Bon Jovi", y:1986, c:["rock"]},
+  {t:"Africa", a:"Toto", y:1982, c:["pop","rock"]},
+  {t:"Don't Stop Believin'", a:"Journey", y:1981, c:["rock"]},
+  // 1990s
+  {t:"Smells Like Teen Spirit", a:"Nirvana", y:1991, c:["rock"]},
+  {t:"Wonderwall", a:"Oasis", y:1995, c:["rock","pop"]},
+  {t:"...Baby One More Time", a:"Britney Spears", y:1998, c:["pop"]},
+  {t:"I Want It That Way", a:"Backstreet Boys", y:1999, c:["pop"]},
+  {t:"No Scrubs", a:"TLC", y:1999, c:["hiphop","pop"]},
+  {t:"Wannabe", a:"Spice Girls", y:1996, c:["pop"]},
+  {t:"My Heart Will Go On", a:"Celine Dion", y:1997, c:["pop"]},
+  {t:"Iris", a:"Goo Goo Dolls", y:1998, c:["rock","pop"]},
+  // 2000s
+  {t:"Lose Yourself", a:"Eminem", y:2002, c:["hiphop"]},
+  {t:"Crazy in Love", a:"Beyoncé", y:2003, c:["pop","hiphop"]},
+  {t:"Hey Ya!", a:"OutKast", y:2003, c:["hiphop","pop"]},
+  {t:"Mr. Brightside", a:"The Killers", y:2003, c:["rock","pop"]},
+  {t:"Toxic", a:"Britney Spears", y:2003, c:["pop"]},
+  {t:"Hips Don't Lie", a:"Shakira", y:2006, c:["pop","dance"]},
+  {t:"Umbrella", a:"Rihanna", y:2007, c:["pop","hiphop"]},
+  {t:"Poker Face", a:"Lady Gaga", y:2008, c:["pop","dance"]},
+  // 2010s
+  {t:"Rolling in the Deep", a:"Adele", y:2010, c:["pop"]},
+  {t:"Uptown Funk", a:"Mark Ronson ft. Bruno Mars", y:2014, c:["pop","dance"]},
+  {t:"Shape of You", a:"Ed Sheeran", y:2017, c:["pop"]},
+  {t:"Despacito", a:"Luis Fonsi ft. Daddy Yankee", y:2017, c:["pop"]},
+  {t:"Old Town Road", a:"Lil Nas X", y:2019, c:["hiphop","pop"]},
+  {t:"Blinding Lights", a:"The Weeknd", y:2019, c:["pop"]},
+  {t:"Dance Monkey", a:"Tones and I", y:2019, c:["pop"]},
+  // 2020s
+  {t:"As It Was", a:"Harry Styles", y:2022, c:["pop"]},
+  {t:"Flowers", a:"Miley Cyrus", y:2023, c:["pop"]},
+  {t:"Anti-Hero", a:"Taylor Swift", y:2022, c:["pop"]},
+  {t:"Levitating", a:"Dua Lipa", y:2020, c:["pop","dance"]},
+  {t:"drivers license", a:"Olivia Rodrigo", y:2021, c:["pop"]},
+  // NL / Nederlands
+  {t:"Radar Love", a:"Golden Earring", y:1973, c:["rock","nl"]},
+  {t:"99 Luftballons", a:"Nena", y:1983, c:["pop","nl"]},
+  {t:"Het is een Nacht", a:"Guus Meeuwis", y:1995, c:["pop","nl"]},
+  {t:"Afscheid", a:"Volumia!", y:1998, c:["pop","nl"]},
+  {t:"Ik wil je", a:"De Dijk", y:1987, c:["rock","nl"]},
+  {t:"Bloed, Zweet en Tranen", a:"André Hazes", y:2000, c:["pop","nl"]},
+  {t:"Druk", a:"Frenna", y:2018, c:["hiphop","nl"]},
+  {t:"Lopen op het Water", a:"Marco Borsato", y:2006, c:["pop","nl"]},
+  {t:"Ik neem je mee", a:"Gers Pardoel", y:2011, c:["pop","nl"]},
+  {t:"Zoutelande", a:"Bløf", y:2017, c:["pop","nl"]},
+  {t:"Het regent zonnestralen", a:"Acda en De Munnik", y:1998, c:["pop","nl"]},
+  {t:"Papa", a:"Stef Bos", y:1990, c:["pop","nl"]},
+  // Extra classics & more
+  {t:"Thriller", a:"Michael Jackson", y:1982, c:["pop"]},
+  {t:"Purple Rain", a:"Prince", y:1984, c:["pop","rock"]},
+  {t:"Smells Like Teen Spirit", a:"Nirvana", y:1991, c:["rock"]},
+  {t:"Lose Yourself", a:"Eminem", y:2002, c:["hiphop"]},
+  {t:"Somebody That I Used to Know", a:"Gotye", y:2011, c:["pop"]},
+  {t:"Happy", a:"Pharrell Williams", y:2013, c:["pop"]},
+  {t:"Thinking Out Loud", a:"Ed Sheeran", y:2014, c:["pop"]},
+  {t:"Bad Guy", a:"Billie Eilish", y:2019, c:["pop"]},
+  {t:"Watermelon Sugar", a:"Harry Styles", y:2019, c:["pop"]},
+  {t:"Stay", a:"The Kid LAROI & Justin Bieber", y:2021, c:["pop"]},
+  {t:"About Damn Time", a:"Lizzo", y:2022, c:["pop"]},
+  {t:"Unholy", a:"Sam Smith & Kim Petras", y:2022, c:["pop"]},
+  {t:"Espresso", a:"Sabrina Carpenter", y:2024, c:["pop"]},
+  {t:"Die With A Smile", a:"Lady Gaga & Bruno Mars", y:2024, c:["pop"]},
+];
+
+let players = [];
+let currentPlayer = 0;
+let deck = [];
+let used = new Set();
+let currentSong = null;
+let target = 10;
+
+function getSelected(ids) {
+  return Array.from(document.querySelectorAll(`#${ids} input:checked`)).map(i => i.value);
+}
+
+function startGame() {
+  const names = document.getElementById('playerNames').value.split(',').map(n => n.trim()).filter(Boolean);
+  if (names.length === 0) names.push('Speler 1');
+  target = parseInt(document.getElementById('target').value) || 10;
+  const decades = getSelected('decades').map(Number);
+  const cats = getSelected('cats');
+  if (decades.length === 0 || cats.length === 0) {
+    alert('Kies minstens 1 decennium en 1 categorie.');
+    return;
+  }
+  deck = SONGS.filter(s => {
+    const dec = Math.floor(s.y / 10) * 10;
+    return decades.includes(dec) && s.c.some(c => cats.includes(c));
+  });
+  // Shuffle
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  if (deck.length < 15) {
+    alert('Te weinig nummers met deze filters. Kies meer decennia of categorieën.');
+    return;
+  }
+  players = names.map(name => ({ name, score: 0, timeline: [] }));
+  currentPlayer = 0;
+  used.clear();
+  document.getElementById('setup').classList.remove('active');
+  document.getElementById('game').classList.add('active');
+  document.getElementById('win').classList.remove('active');
+  renderPlayers();
+  nextSong();
+}
+
+function renderPlayers() {
+  const el = document.getElementById('playerList');
+  el.innerHTML = players.map((p, i) => `
+    <div class="player-card ${i === currentPlayer ? 'active' : ''}">
+      <div>${p.name}</div>
+      <div class="score">${p.score}</div>
+      <div style="font-size:0.75rem;color:var(--muted)">${p.timeline.length} / ${target}</div>
+    </div>
+  `).join('');
+}
+
+function nextSong() {
+  if (deck.length === 0) {
+    deck = [...SONGS]; // fallback, but we filtered earlier
+  }
+  // Find unused
+  let song;
+  for (let i = 0; i < deck.length; i++) {
+    const s = deck[i];
+    const key = s.t + s.a;
+    if (!used.has(key)) {
+      song = s;
+      used.add(key);
+      deck.splice(i, 1);
+      break;
+    }
+  }
+  if (!song) {
+    alert('Alle nummers zijn geweest! Spel afgelopen.');
+    return;
+  }
+  currentSong = song;
+  document.getElementById('songTitle').textContent = song.t;
+  document.getElementById('songArtist').textContent = song.a;
+  const q = encodeURIComponent(`${song.a} ${song.t}`);
+  document.getElementById('spotifyLink').href = `https://open.spotify.com/search/${q}`;
+  document.getElementById('result').classList.add('hidden');
+  document.getElementById('nextBtn').style.display = 'none';
+  renderTimeline();
+  renderPlaceButtons();
+}
+
+function renderTimeline() {
+  const tl = players[currentPlayer].timeline.slice().sort((a,b) => a.y - b.y);
+  const el = document.getElementById('timeline');
+  if (tl.length === 0) {
+    el.innerHTML = '<div style="color:var(--muted);">Nog geen kaarten – dit is je eerste!</div>';
+    return;
+  }
+  el.innerHTML = tl.map(s => `
+    <div class="tl-card">
+      <div class="year">${s.y}</div>
+      <div class="title">${s.t}</div>
+    </div>
+  `).join('');
+}
+
+function renderPlaceButtons() {
+  const tl = players[currentPlayer].timeline.slice().sort((a,b) => a.y - b.y);
+  const btns = document.getElementById('placeBtns');
+  let html = '';
+  // Before all
+  html += `<button class="place-btn" onclick="place(-1)">Voor alle (${tl[0] ? 'vóór ' + tl[0].y : 'eerste'})</button>`;
+  // Between
+  for (let i = 0; i < tl.length - 1; i++) {
+    html += `<button class="place-btn" onclick="place(${i})">Tussen ${tl[i].y} en ${tl[i+1].y}</button>`;
+  }
+  // After all
+  html += `<button class="place-btn" onclick="place(${tl.length})">Na alle (${tl[tl.length-1] ? 'na ' + tl[tl.length-1].y : 'laatste'})</button>`;
+  btns.innerHTML = html;
+}
+
+function place(index) {
+  const tl = players[currentPlayer].timeline.slice().sort((a,b) => a.y - b.y);
+  const year = currentSong.y;
+  let correct = false;
+  if (index === -1) {
+    correct = tl.length === 0 || year <= tl[0].y;
+  } else if (index === tl.length) {
+    correct = tl.length === 0 || year >= tl[tl.length-1].y;
+  } else {
+    correct = year >= tl[index].y && year <= tl[index+1].y;
+  }
+  // Same year is always ok if adjacent
+  const res = document.getElementById('result');
+  res.classList.remove('hidden');
+  if (correct) {
+    res.innerHTML = `<span class="correct">✓ Correct! ${year}</span>`;
+    players[currentPlayer].timeline.push(currentSong);
+    players[currentPlayer].score++;
+    if (players[currentPlayer].score >= target) {
+      setTimeout(() => showWin(players[currentPlayer].name), 800);
+      return;
+    }
+  } else {
+    res.innerHTML = `<span class="wrong">✗ Fout! Het was ${year}</span>`;
+  }
+  document.getElementById('placeBtns').innerHTML = '';
+  document.getElementById('nextBtn').style.display = 'inline-block';
+  renderPlayers();
+  renderTimeline();
+}
+
+function showWin(name) {
+  document.getElementById('game').classList.remove('active');
+  document.getElementById('win').classList.add('active');
+  document.getElementById('winnerText').textContent = `${name} is de HITSTER! 🏆`;
+}
+
+function showSetup() {
+  document.getElementById('game').classList.remove('active');
+  document.getElementById('win').classList.remove('active');
+  document.getElementById('setup').classList.add('active');
+}
+
+// Init
+document.addEventListener('DOMContentLoaded', () => {});
+</script>
+</body>
+</html>
